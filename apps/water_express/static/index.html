@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АкваКлик — Доставка питьевой воды за 2 клика</title>
+<style>
+  :root {
+    --bg: #f0f9ff; --surface: #ffffff; --ink: #0c4a6e; --muted: #5b7a8c;
+    --line: #bae6fd; --accent: #0284c7; --accent-soft: #e0f2fe; --ok: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+  .demo-bar { background: #0c4a6e; color: #f0f9ff; font-size: 12.5px; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .demo-bar a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
+  .shell { max-width: 640px; margin: 0 auto; padding: 18px 14px 48px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+  .brand { font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(2,132,199,0.06); }
+  .repeat-card { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #fff; border: none; }
+  .repeat-btn { width: 100%; margin-top: 10px; border: none; background: #fff; color: #0369a1; font-weight: 800; font-size: 15px; padding: 13px; border-radius: 14px; cursor: pointer; }
+  .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e0f2fe; gap: 10px; }
+  .item-row:last-child { border-bottom: none; }
+  .stepper { display: inline-flex; align-items: center; background: var(--accent-soft); border-radius: 14px; padding: 3px; gap: 6px; }
+  .stepper button { width: 38px; height: 38px; border: none; border-radius: 11px; background: #fff; color: var(--ink); font-size: 20px; font-weight: 700; cursor: pointer; }
+  .stepper span { min-width: 28px; text-align: center; font-weight: 800; font-size: 16px; }
+  .tier-badge { display: inline-block; background: #dcfce7; color: #15803d; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-top: 3px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .pill { border: 1.5px solid var(--line); background: #fff; color: var(--ink); padding: 10px 13px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 13px; font-size: 15px; }
+  .btn-main { width: 100%; border: none; background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; padding: 15px; border-radius: 16px; cursor: pointer; }
+  .btn-sm { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; }
+  footer { margin-top: 18px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span id="demoText">Мини-апп доставки воды · Повтор заказа в 1 клик + Табло оператора</span>
+  <div style="display:flex; gap:12px;">
+    <a href="dispatch">Панель оператора →</a>
+    <a href="../">Все MVP</a>
+  </div>
+</div>
+
+<main class="shell">
+  <div class="head">
+    <div>
+      <div class="brand" id="brandName">АкваКлик</div>
+      <div id="cityMeta" style="font-size:12.5px; color:var(--muted);">Новосибирск · Доставка в день заказа</div>
+    </div>
+    <button class="btn-sm" id="simRepeatBtn" type="button">Тест: постоянный клиент</button>
+  </div>
+
+  <!-- 1-click repeat card -->
+  <div class="card repeat-card" id="repeatCard" style="display:none;">
+    <div style="font-size:12px; opacity:.85; font-weight:700; text-transform:uppercase;">Ваш прошлый заказ</div>
+    <div id="repeatInfo" style="font-size:17px; font-weight:800; margin-top:4px;"></div>
+    <button class="repeat-btn" id="repeatBtn" type="button">Повторить этот заказ в 1 клик</button>
+  </div>
+
+  <section class="card">
+    <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">1. Выберите воду и товары</div>
+
+    <div class="item-row">
+      <div>
+        <div style="font-weight:800; font-size:15.5px;">Артезианская вода 19 л</div>
+        <div style="font-size:12.5px; color:var(--muted);" id="price19Hint">320 ₽ / шт (от 5 шт — 290 ₽)</div>
+        <div class="tier-badge" id="tierBadge">Скидка от 2 бутылей активна</div>
+      </div>
+      <div class="stepper">
+        <button type="button" onclick="chg('b19',-1)">−</button>
+        <span id="v_b19">2</span>
+        <button type="button" onclick="chg('b19',1)">+</button>
+      </div>
+    </div>
+
+    <div class="item-row">
+      <label style="display:flex; gap:10px; align-items:center; font-size:13.5px; font-weight:600; cursor:pointer; width:100%;">
+        <input type="checkbox" id="needTare" style="width:18px; height:18px;">
+        <span>Нет пустых бутылей на обмен (+450 ₽ за новую тару)</span>
+      </label>
+    </div>
+
+    <div class="item-row">
+      <div><div style="font-weight:700;">Помпа механическая</div><div style="font-size:12.5px; color:var(--muted);">550 ₽</div></div>
+      <div class="stepper">
+        <button type="button" onclick="chg('pm',-1)">−</button><span id="v_pm">0</span><button type="button" onclick="chg('pm',1)">+</button>
+      </div>
+    </div>
+
+    <div class="item-row">
+      <div><div style="font-weight:700;">Помпа электрическая USB</div><div style="font-size:12.5px; color:var(--muted);">1 190 ₽</div></div>
+      <div class="stepper">
+        <button type="button" onclick="chg('pu',-1)">−</button><span id="v_pu">0</span><button type="button" onclick="chg('pu',1)">+</button>
+      </div>
+    </div>
+
+    <div class="item-row">
+      <div><div style="font-weight:700;">Вода 0.5 л (упаковка 12 шт.)</div><div style="font-size:12.5px; color:var(--muted);">420 ₽</div></div>
+      <div class="stepper">
+        <button type="button" onclick="chg('pk',-1)">−</button><span id="v_pk">0</span><button type="button" onclick="chg('pk',1)">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:10px;">2. Куда и когда привезти</div>
+    <div class="pills" id="slotPills">
+      <button class="pill active" type="button" data-s="Сегодня 14:00–17:00">Сегодня 14:00–17:00</button>
+      <button class="pill" type="button" data-s="Сегодня 18:00–21:00">Сегодня 18:00–21:00</button>
+      <button class="pill" type="button" data-s="Завтра 09:00–12:00">Завтра 09:00–12:00</button>
+    </div>
+    <div class="pills" id="payPills">
+      <button class="pill active" type="button" data-p="СБП / Картой курьеру">СБП / Картой курьеру</button>
+      <button class="pill" type="button" data-p="По счету для офиса (ИП/ООО)">По счету для офиса</button>
+    </div>
+
+    <form id="waterForm">
+      <div class="field"><label>Адрес доставки (дом, кв/офис, этаж) *</label><input id="wAddr" required placeholder="пр. Ленина, 45, офис 304"></div>
+      <div class="field"><label>Имя *</label><input id="wName" required placeholder="Ольга"></div>
+      <div class="field"><label>Телефон *</label><input id="wPhone" required placeholder="+7 (900) 123-45-67"></div>
+      <div class="field">
+        <label style="display:flex; gap:8px; align-items:flex-start; font-size:12px; font-weight:400; cursor:pointer;">
+          <input type="checkbox" id="wConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+          <span>Соглашаюсь на обработку ПД по <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+        </label>
+      </div>
+      <button class="btn-main" id="submitWater" type="submit">Заказать за 640 ₽</button>
+      <div id="wStatus" style="margin-top:10px; font-size:13.5px; font-weight:700;"></div>
+    </form>
+  </section>
+
+  <footer>
+    <span id="footerBrand">АкваКлик · РФ-сервер</span>
+    <a href="privacy" target="_blank">Политика обработки ПД (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+const qs = new URLSearchParams(window.location.search);
+if (qs.get("brand")) {
+  const b = qs.get("brand").slice(0, 45);
+  document.getElementById("brandName").textContent = b;
+  document.getElementById("footerBrand").textContent = b + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${b}» · Доставка воды в 2 клика`;
+}
+if (qs.get("city")) document.getElementById("cityMeta").textContent = qs.get("city").slice(0, 35) + " · В день заказа";
+
+const state = { b19: 2, pm: 0, pu: 0, pk: 0, slot: "Сегодня 14:00–17:00", pay: "СБП / Картой курьеру" };
+const LAST_KEY = "water_express_last_v1";
+
+function chg(k, d) {
+  state[k] = Math.max(0, Math.min(50, state[k] + d));
+  document.getElementById("v_" + k).textContent = state[k];
+  recalc();
+}
+
+async function recalc() {
+  const r = await fetch("api/calculate", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      bottles_19l: state.b19, need_new_tare: document.getElementById("needTare").checked,
+      pump_mech: state.pm, pump_usb: state.pu, pack_05l: state.pk
+    })
+  });
+  const d = await r.json();
+  document.getElementById("price19Hint").textContent = `${d.unit_19l} ₽ / шт (от 5 шт — 290 ₽)`;
+  document.getElementById("tierBadge").textContent = state.b19 >= 5 ? "Оптовая цена 290 ₽/шт!" : (state.b19 >= 2 ? "Скидка от 2 бутылей: 320 ₽/шт" : "От 2 шт дешевле — 320 ₽");
+  document.getElementById("submitWater").textContent = `Заказать за ${rub(d.total)}`;
+}
+
+document.getElementById("needTare").onchange = recalc;
+document.querySelectorAll("#slotPills .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#slotPills .pill").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); state.slot = b.dataset.s;
+});
+document.querySelectorAll("#payPills .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#payPills .pill").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); state.pay = b.dataset.p;
+});
+
+function showRepeatCard(saved) {
+  if (!saved) return;
+  document.getElementById("repeatCard").style.display = "block";
+  document.getElementById("repeatInfo").textContent = `${saved.b19} × Вода 19л · ${saved.address}`;
+  document.getElementById("repeatBtn").onclick = () => {
+    state.b19 = saved.b19; document.getElementById("v_b19").textContent = saved.b19;
+    document.getElementById("wAddr").value = saved.address;
+    document.getElementById("wName").value = saved.name;
+    document.getElementById("wPhone").value = saved.phone;
+    recalc();
+    document.getElementById("wConsent").scrollIntoView({behavior: "smooth"});
+  };
+}
+
+document.getElementById("simRepeatBtn").onclick = () => {
+  const demo = { b19: 4, address: "пр. Ленина, 45, офис 304", name: "Ольга (Офис 304)", phone: "+7 (913) 555-22-11" };
+  localStorage.setItem(LAST_KEY, JSON.stringify(demo));
+  showRepeatCard(demo);
+};
+
+try { showRepeatCard(JSON.parse(localStorage.getItem(LAST_KEY) || "null")); } catch (_) {}
+
+document.getElementById("waterForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("bottles_19l", state.b19);
+  fd.append("need_new_tare", String(document.getElementById("needTare").checked));
+  fd.append("pump_mech", state.pm);
+  fd.append("pump_usb", state.pu);
+  fd.append("pack_05l", state.pk);
+  fd.append("delivery_slot", state.slot);
+  fd.append("payment_type", state.pay);
+  fd.append("address", document.getElementById("wAddr").value);
+  fd.append("client_name", document.getElementById("wName").value);
+  fd.append("phone", document.getElementById("wPhone").value);
+  fd.append("consent", String(document.getElementById("wConsent").checked));
+  const r = await fetch("api/orders", { method: "POST", body: fd });
+  const d = await r.json();
+  const st = document.getElementById("wStatus");
+  if (!r.ok) { st.style.color = "#b91c1c"; st.textContent = d.detail || "Ошибка"; return; }
+  localStorage.setItem(LAST_KEY, JSON.stringify({
+    b19: state.b19, address: document.getElementById("wAddr").value,
+    name: document.getElementById("wName").value, phone: document.getElementById("wPhone").value
+  }));
+  st.style.color = "var(--ok)";
+  st.innerHTML = `Заказ #${d.order_id} принят (${rub(d.total)})! <a href="dispatch">Посмотреть в панели оператора →</a>`;
+};
+recalc();
+</script>
+</body>
+</html>

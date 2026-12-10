@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ТортАтелье — Визуальный конструктор тортов на заказ</title>
+<style>
+  :root {
+    --bg: #fff8f6; --surface: #ffffff; --ink: #2b1b1d; --muted: #7b6366;
+    --line: #f1dfe2; --accent: #e11d48; --accent-soft: #ffe4e6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", "Inter", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+  .demo-bar { background: #2b1b1d; color: #fff8f6; font-size: 12.5px; padding: 8px 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 18px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: var(--accent); }
+  main { padding: 24px 18px 48px; }
+  h1 { font-family: Georgia, serif; font-size: clamp(26px, 4vw, 38px); margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: 15px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 8px 28px rgba(225,29,72,0.05); }
+  .stage { background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff0f2 100%); border-radius: 20px; padding: 18px; text-align: center; border: 1px solid var(--line); margin-bottom: 16px; }
+  .stage svg { width: 100%; max-width: 340px; height: 270px; }
+  .lbl { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 9px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pill { border: 1.5px solid var(--line); background: #fff; color: var(--ink); padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pill.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e5d5d7; cursor: pointer; transition: transform 0.15s; }
+  .sw.active { transform: scale(1.15); box-shadow: 0 0 0 3px var(--accent); }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; font-size: 14px; background: #fffcfc; }
+  .price-bar { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); margin-bottom: 14px; }
+  .price-num { font-size: 26px; font-weight: 800; color: var(--accent); }
+  .btn { width: 100%; border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; padding: 14px; border-radius: 14px; cursor: pointer; }
+  .btn-out { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 13px; border-radius: 999px; text-decoration: none; font-size: 12.5px; font-weight: 600; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span id="demoText">Конструктор тортов для частных кондитеров · Готовое ТЗ вместо 40 сообщений</span>
+  <span>РФ-сервер · 152-ФЗ</span>
+</div>
+<header>
+  <div class="wrap head-row">
+    <div class="brand" id="brandName">ТортАтелье</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="cityMeta" style="font-size:13px; color:var(--muted);">Москва · Ручная работа</span>
+      <a class="btn-out" href="../">Все MVP</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Соберите свой торт за 30 секунд и сразу увидите цену</h1>
+  <p class="sub">Меняйте ярусы, цвет крема, начинку, декор и надпись — торт на экране перестроится вживую.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="stage">
+        <svg id="cakeSvg" viewBox="0 0 320 260"></svg>
+        <div id="fillingTag" style="font-size:13px; font-weight:700; color:var(--muted); margin-top:4px;">Начинка: Фисташка — малина</div>
+      </div>
+
+      <div class="lbl">1. Формат и ярусы</div>
+      <div class="pills" id="tierPills">
+        <button class="pill" data-t="bento" data-w="0.5" type="button">Бенто (0.5 кг)</button>
+        <button class="pill active" data-t="tier1" data-w="2.0" type="button">1 ярус</button>
+        <button class="pill" data-t="tier2" data-w="4.0" type="button">2 яруса</button>
+        <button class="pill" data-t="tier3" data-w="6.5" type="button">3 яруса</button>
+      </div>
+
+      <div class="lbl">2. Цвет крема</div>
+      <div class="swatches" id="colorSwatches">
+        <button class="sw active" type="button" data-c="#FFF7ED" style="background:#FFF7ED" title="Пломбир"></button>
+        <button class="sw" type="button" data-c="#FBCFE8" style="background:#FBCFE8" title="Клубника"></button>
+        <button class="sw" type="button" data-c="#D9F99D" style="background:#D9F99D" title="Фисташка"></button>
+        <button class="sw" type="button" data-c="#BAE6FD" style="background:#BAE6FD" title="Голубой велюр"></button>
+        <button class="sw" type="button" data-c="#E9D5FF" style="background:#E9D5FF" title="Лаванда"></button>
+        <button class="sw" type="button" data-c="#785346" style="background:#785346" title="Шоколад"></button>
+      </div>
+
+      <div class="lbl">3. Декор</div>
+      <div class="pills" id="decorPills">
+        <button class="pill active" data-d="berries" type="button">Ягоды +550 ₽</button>
+        <button class="pill" data-d="drip" type="button">Подтеки +350 ₽</button>
+        <button class="pill" data-d="gold" type="button">Золото +450 ₽</button>
+        <button class="pill" data-d="topper" type="button">Топпер +400 ₽</button>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="price-bar">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">Предварительная стоимость</div>
+          <div id="weightSummary" style="font-size:13px; font-weight:700;">1 ярус · 2.0 кг</div>
+        </div>
+        <div class="price-num" id="cakeTotal">4 750 ₽</div>
+      </div>
+
+      <form id="cakeForm">
+        <div class="field">
+          <label for="cWeight">Вес торта (кг): <b id="wVal">2.0</b> кг</label>
+          <input id="cWeight" type="range" min="1.5" max="8" step="0.5" value="2.0" style="padding:0;">
+        </div>
+        <div class="field">
+          <label for="cFilling">Начинка</label>
+          <select id="cFilling">
+            <option value="pistachio">Фисташка — малина</option>
+            <option value="snickers">Шоколад — карамель (Сникерс)</option>
+            <option value="mango">Манго — маракуйя</option>
+            <option value="red_velvet">Красный бархат — вишня</option>
+            <option value="berry">Ваниль — клубничный конфи</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cText">Надпись на торте (отображается вживую)</label>
+          <input id="cText" maxlength="28" value="С Днём Рождения!" placeholder="Например: Любимой маме">
+        </div>
+        <div class="field"><label>Дата праздника</label><input id="cDate" type="date"></div>
+        <div class="field"><label>Фото-референс (по желанию)</label><input id="cPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="field"><label>Ваше имя *</label><input id="cName" required placeholder="Елена"></div>
+        <div class="field"><label>Телефон / Telegram *</label><input id="cPhone" required placeholder="+7 (900) 123-45-67"></div>
+        <div class="field">
+          <label style="display:flex; gap:8px; align-items:flex-start; font-size:12px; font-weight:400; cursor:pointer;">
+            <input type="checkbox" id="cConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+            <span>Соглашаюсь на обработку ПД по <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+          </label>
+        </div>
+        <button class="btn" type="submit">Отправить готовое ТЗ кондитеру</button>
+        <div id="cStatus" style="margin-top:10px; font-size:13px; font-weight:700;"></div>
+      </form>
+    </aside>
+  </div>
+
+  <footer>
+    <span id="footerBrand">ТортАтелье · РФ-сервер</span>
+    <a href="privacy" target="_blank">Политика обработки ПД (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+const qs = new URLSearchParams(window.location.search);
+if (qs.get("brand")) {
+  const b = qs.get("brand").slice(0, 45);
+  document.getElementById("brandName").textContent = b;
+  document.getElementById("footerBrand").textContent = b + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${b}» · Конструктор тортов`;
+}
+if (qs.get("city")) document.getElementById("cityMeta").textContent = qs.get("city").slice(0, 35) + " · На заказ";
+
+let tier = "tier1";
+let color = "#FFF7ED";
+let decors = new Set(["berries"]);
+
+function drawCake() {
+  const text = esc(document.getElementById("cText").value.trim());
+  const isDark = color === "#785346";
+  const stroke = isDark ? "#4a3028" : "#d9c2c5";
+  const textFill = isDark ? "#fff7ed" : "#7c2d3c";
+  let parts = `
+    <ellipse cx="160" cy="236" rx="112" ry="14" fill="#ecd5d9"/>
+    <rect x="148" y="218" width="24" height="18" rx="4" fill="#e5cbd0"/>
+    <ellipse cx="160" cy="218" rx="96" ry="11" fill="#ffffff" stroke="#e5cbd0" stroke-width="2"/>
+  `;
+  const tiers = tier === "bento" ? [[118, 48, 166]]
+    : tier === "tier1" ? [[156, 74, 140]]
+    : tier === "tier2" ? [[164, 62, 152], [116, 52, 100]]
+    : [[176, 52, 162], [134, 46, 116], [94, 42, 74]];
+
+  tiers.forEach(([w, h, y], idx) => {
+    const x = 160 - w / 2;
+    parts += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${color}" stroke="${stroke}" stroke-width="2"/>`;
+    parts += `<ellipse cx="160" cy="${y}" rx="${w/2}" ry="10" fill="${color}" stroke="${stroke}" stroke-width="1.5"/>`;
+    if (decors.has("drip")) {
+      let drips = `M${x+4},${y+4} `;
+      for (let dx = 12; dx < w - 8; dx += 18) {
+        const len = 14 + ((dx * 7 + idx * 5) % 16);
+        drips += `Q${x+dx},${y+len} ${x+dx+9},${y+6} `;
+      }
+      parts += `<path d="${drips}" fill="none" stroke="#4a2511" stroke-width="5" stroke-linecap="round" opacity="0.85"/>`;
+    }
+    if (decors.has("gold")) {
+      parts += `<circle cx="${x+24}" cy="${y+h/2}" r="4" fill="#eab308"/><circle cx="${x+w-26}" cy="${y+h/2+6}" r="3.5" fill="#facc15"/><circle cx="${x+w/2+18}" cy="${y+h-14}" r="3" fill="#eab308"/>`;
+    }
+  });
+
+  const top = tiers[tiers.length - 1];
+  const topY = top[2];
+  if (decors.has("berries")) {
+    parts += `<circle cx="142" cy="${topY-4}" r="9" fill="#be123c"/><circle cx="160" cy="${topY-8}" r="10" fill="#e11d48"/><circle cx="178" cy="${topY-4}" r="9" fill="#9f1239"/><circle cx="151" cy="${topY+1}" r="5" fill="#1e3a8a"/><circle cx="170" cy="${topY+1}" r="5" fill="#1e3a8a"/>`;
+  }
+  if (decors.has("topper")) {
+    parts += `<line x1="160" y1="${topY-4}" x2="160" y2="${topY-44}" stroke="#ca8a04" stroke-width="3"/><rect x="122" y="${topY-62}" width="76" height="24" rx="12" fill="#facc15" stroke="#a16207" stroke-width="1.5"/><text x="160" y="${topY-46}" text-anchor="middle" font-size="11" font-weight="700" fill="#422006">Happy Day</text>`;
+  }
+  if (text) {
+    const baseY = tiers[0][2] + tiers[0][1] / 2 + 5;
+    parts += `<text x="160" y="${baseY}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="13" font-weight="700" fill="${textFill}">${text}</text>`;
+  }
+  document.getElementById("cakeSvg").innerHTML = parts;
+}
+
+async function recalc() {
+  drawCake();
+  const w = Number(document.getElementById("cWeight").value);
+  document.getElementById("wVal").textContent = tier === "bento" ? "0.5" : w.toFixed(1);
+  const r = await fetch("api/calculate", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ tier, weight_kg: tier === "bento" ? 0.5 : w, decors: Array.from(decors) })
+  });
+  const d = await r.json();
+  document.getElementById("cakeTotal").textContent = rub(d.total);
+  document.getElementById("weightSummary").textContent = `${d.tier_label} · ${d.weight_kg} кг`;
+}
+
+document.querySelectorAll("#tierPills .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tierPills .pill").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); tier = b.dataset.t;
+  const wInput = document.getElementById("cWeight");
+  wInput.disabled = tier === "bento";
+  wInput.value = b.dataset.w;
+  recalc();
+});
+document.querySelectorAll("#colorSwatches .sw").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#colorSwatches .sw").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); color = b.dataset.c; drawCake();
+});
+document.querySelectorAll("#decorPills .pill").forEach(b => b.onclick = () => {
+  const k = b.dataset.d;
+  if (decors.has(k)) { decors.delete(k); b.classList.remove("active"); }
+  else { decors.add(k); b.classList.add("active"); }
+  recalc();
+});
+document.getElementById("cWeight").oninput = recalc;
+document.getElementById("cText").oninput = drawCake;
+document.getElementById("cFilling").onchange = (e) => {
+  document.getElementById("fillingTag").textContent = "Начинка: " + e.target.options[e.target.selectedIndex].text;
+};
+
+document.getElementById("cakeForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("tier", tier);
+  fd.append("weight_kg", tier === "bento" ? "0.5" : document.getElementById("cWeight").value);
+  fd.append("color", color);
+  fd.append("filling", document.getElementById("cFilling").value);
+  fd.append("decors_json", JSON.stringify(Array.from(decors)));
+  fd.append("inscription", document.getElementById("cText").value);
+  fd.append("event_date", document.getElementById("cDate").value);
+  fd.append("client_name", document.getElementById("cName").value);
+  fd.append("phone", document.getElementById("cPhone").value);
+  fd.append("consent", String(document.getElementById("cConsent").checked));
+  const f = document.getElementById("cPhoto").files[0];
+  if (f) fd.append("ref_photo", f);
+  const r = await fetch("api/orders", { method: "POST", body: fd });
+  const d = await r.json();
+  const st = document.getElementById("cStatus");
+  if (!r.ok) { st.style.color = "#b91c1c"; st.textContent = d.detail || "Ошибка"; return; }
+  st.style.color = "#15803d";
+  st.textContent = `ТЗ отправлено кондитеру! Предварительно: ${rub(d.total)}.`;
+};
+recalc();
+</script>
+</body>
+</html>

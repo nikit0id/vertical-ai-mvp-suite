@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БанкротДосье 127-ФЗ — ИИ-разборщик документов и квалификатор</title>
+<style>
+  :root {
+    --bg: #f7f6f1; --surface: #ffffff; --forest: #0f2922; --forest-2: #183d33;
+    --ink: #161c1a; --muted: #5f6b66; --line: #e2dfd5; --brass: #b45309;
+    --ok: #15803d; --ok-bg: #dcfce7; --err: #b91c1c; --err-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", "Inter", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .top-strip { background: var(--forest); color: #e6efe9; padding: 9px 18px; font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 18px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .brand { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 700; color: var(--forest); }
+  .brand-sub { font-size: 12.5px; color: var(--muted); }
+  main { padding: 26px 18px 48px; }
+  .hero h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 4vw, 38px); color: var(--forest); line-height: 1.15; margin-bottom: 10px; }
+  .hero p { color: var(--muted); font-size: 15px; max-width: 720px; margin-bottom: 20px; }
+  .mode-tabs { display: inline-flex; background: #ebe8de; padding: 5px; border-radius: 12px; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+  .mode-btn { border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 13.5px; padding: 10px 18px; border-radius: 9px; cursor: pointer; }
+  .mode-btn.active { background: var(--forest); color: #fff; }
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: 18px; align-items: start; }
+  @media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .eyebrow { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brass); margin-bottom: 10px; }
+  .btn { border: none; background: var(--forest); color: #fff; font-weight: 700; font-size: 13.5px; padding: 11px 18px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--forest-2); }
+  .btn-out { background: #fff; color: var(--forest); border: 1px solid var(--forest); }
+  .btn-out:hover { background: #f2f6f4; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: #f3f1ea; font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+  .chk-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 9px; margin-bottom: 7px; font-size: 13px; }
+  .chk-ok { background: var(--ok-bg); color: var(--ok); }
+  .chk-miss { background: var(--err-bg); color: var(--err); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font-size: 14px; background: #fbfaf7; }
+  .verdict-box { margin-top: 14px; padding: 16px; border-radius: 12px; background: #edf7f3; border: 1px solid #b6dfd0; display: none; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="top-strip">
+  <span id="demoText">Инструмент для юристов и АУ по 127-ФЗ · Разбор справок в Excel + отсев нецелевых лидов</span>
+  <span>Локализация БД в РФ · 152-ФЗ</span>
+</div>
+
+<header>
+  <div class="wrap head-row">
+    <div>
+      <div class="brand" id="brandName">БанкротДосье 127-ФЗ</div>
+      <div class="brand-sub" id="brandMeta">Автоматизация подготовки заявлений в Арбитражный суд</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a class="btn btn-out" href="../" style="padding:7px 12px; font-size:12.5px;">Все MVP</a>
+      <span class="brand-sub" id="phoneMeta"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Разбор пакета справок должника за 60 секунд вместо 3 часов</h1>
+    <p>Загрузите пачку справок из банков и ФССП — система соберет реестр кредиторов в Excel и покажет, каких документов не хватает для суда по ст. 213.4 127-ФЗ.</p>
+  </section>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" data-m="lawyer" type="button">Кабинет юриста / АУ (Разбор справок)</button>
+    <button class="mode-btn" data-m="client" type="button">Квалификатор клиента за 40 сек</button>
+  </div>
+
+  <!-- MODE 1: LAWYER DOSSIER -->
+  <div id="pane-lawyer" class="grid-2">
+    <section class="card">
+      <div class="eyebrow">1. Реестр кредиторов (PDF / JPG / TXT)</div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <input id="bflFiles" type="file" multiple accept=".pdf,.txt,.jpg,.jpeg,.png">
+        <label style="font-size:12.5px; display:inline-flex; gap:6px; align-items:center;">
+          <input type="checkbox" id="bflAnon" checked> Обезличить ПД (152-ФЗ)
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="runDemoDossier" type="button">Загрузить демо-досье (5 справок + ФССП)</button>
+        <button class="btn btn-out" id="runUploadDossier" type="button">Разобрать загруженные файлы</button>
+      </div>
+
+      <div id="dossierOut" style="display:none; margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-size:12px; color:var(--muted);">Общая сумма долга</div>
+            <div style="font-size:24px; font-weight:800; color:var(--forest);" id="dTotal">0 ₽</div>
+          </div>
+          <a class="btn" id="bflXlsx" href="#" download>Скачать таблицу кредиторов (.XLSX)</a>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Кредитор / реквизиты</th><th>Договор</th><th>Основной долг</th><th>Пени</th><th>Итого</th></tr></thead>
+            <tbody id="credBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="eyebrow">2. Чеклист комплектности (ст. 213.4 127-ФЗ)</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Автоматическая сверка, какие справки должник забыл прислать:</p>
+      <div id="chkList"></div>
+    </aside>
+  </div>
+
+  <!-- MODE 2: CLIENT QUALIFIER -->
+  <div id="pane-client" class="card" style="display:none; max-width:680px;">
+    <div class="eyebrow">Проверка права на списание долгов по 127-ФЗ</div>
+    <form id="qualForm">
+      <div class="field">
+        <label>Общая сумма всех долгов (₽)</label>
+        <input id="qDebt" type="number" value="650000" min="50000" step="50000" required>
+      </div>
+      <div class="field">
+        <label>Срок просрочек (месяцев)</label>
+        <input id="qOver" type="number" value="4" min="0" max="120">
+      </div>
+      <div class="field">
+        <label>Официальный доход в месяц (₽)</label>
+        <input id="qInc" type="number" value="45000" min="0" step="5000">
+      </div>
+      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
+        <label style="display:inline-flex; gap:6px; align-items:center; font-size:13.5px; color:var(--ink);">
+          <input type="checkbox" id="qMort" style="width:auto;"> Есть ипотека или залог авто
+        </label>
+        <label style="display:inline-flex; gap:6px; align-items:center; font-size:13.5px; color:var(--ink);">
+          <input type="checkbox" id="qDeals" style="width:auto;"> Были продажи авто/квартиры за 3 года
+        </label>
+      </div>
+      <div class="field"><label>Ваше имя *</label><input id="qName" required placeholder="Алексей"></div>
+      <div class="field"><label>Телефон для связи *</label><input id="qPhone" required placeholder="+7 (900) 123-45-67"></div>
+      <div class="field">
+        <label style="display:flex; gap:8px; align-items:flex-start; font-weight:400; font-size:12px; cursor:pointer;">
+          <input type="checkbox" id="qConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+          <span>Даю отдельное согласие на обработку ПД по <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+        </label>
+      </div>
+      <button class="btn" type="submit" style="width:100%; justify-content:center;">Проверить возможность списания</button>
+    </form>
+    <div class="verdict-box" id="verdictBox"></div>
+  </div>
+
+  <footer>
+    <span id="footerBrand">БанкротДосье 127-ФЗ · Размещение баз в РФ</span>
+    <a href="privacy" target="_blank">Политика обработки персональных данных (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+
+const qs = new URLSearchParams(window.location.search);
+if (qs.get("brand")) {
+  const b = qs.get("brand").slice(0, 50);
+  document.getElementById("brandName").textContent = b;
+  document.getElementById("footerBrand").textContent = b + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${b}» · ИИ-разборщик 127-ФЗ`;
+}
+if (qs.get("city")) document.getElementById("brandMeta").textContent = `${qs.get("city").slice(0, 35)} · Автоматизация БФЛ`;
+if (qs.get("phone")) document.getElementById("phoneMeta").textContent = qs.get("phone").slice(0, 25);
+
+document.querySelectorAll(".mode-btn").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll(".mode-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    document.getElementById("pane-lawyer").style.display = b.dataset.m === "lawyer" ? "grid" : "none";
+    document.getElementById("pane-client").style.display = b.dataset.m === "client" ? "block" : "none";
+  };
+});
+
+async function runDossier(isDemo) {
+  const fd = new FormData();
+  fd.append("use_demo", String(isDemo));
+  fd.append("anonymize", String(document.getElementById("bflAnon").checked));
+  if (!isDemo) {
+    for (const f of document.getElementById("bflFiles").files) fd.append("files", f);
+  }
+  const r = await fetch("api/analyze-dossier", { method: "POST", body: fd });
+  const d = await r.json();
+  document.getElementById("dossierOut").style.display = "block";
+  document.getElementById("dTotal").textContent = rub(d.total_debt);
+  document.getElementById("bflXlsx").href = `api/export-xlsx/${encodeURIComponent(d.dossier_id)}`;
+  document.getElementById("credBody").innerHTML = (d.creditors || []).map(c => `<tr>
+    <td><b>${esc(c.creditor_name)}</b><div style="font-size:11.5px;color:var(--muted)">${esc(c.bik_inn)}</div></td>
+    <td>${esc(c.contract_no)}</td>
+    <td>${rub(c.principal_rub)}</td>
+    <td>${rub(c.penalties_rub)}</td>
+    <td><b>${rub(c.total_rub)}</b></td>
+  </tr>`).join("");
+
+  document.getElementById("chkList").innerHTML = (d.court_checklist || []).map(item => `
+    <div class="chk-item ${item.present ? 'chk-ok' : 'chk-miss'}">
+      <div><b>${item.present ? '✓' : '✕'} ${esc(item.name)}</b><div style="font-size:11.5px;opacity:.85;">${esc(item.note)}</div></div>
+    </div>
+  `).join("");
+}
+document.getElementById("runDemoDossier").onclick = () => runDossier(true);
+document.getElementById("runUploadDossier").onclick = () => runDossier(false);
+
+document.getElementById("qualForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("debt_amount", document.getElementById("qDebt").value);
+  fd.append("overdue_months", document.getElementById("qOver").value);
+  fd.append("official_income", document.getElementById("qInc").value);
+  fd.append("has_mortgage", String(document.getElementById("qMort").checked));
+  fd.append("deals_3y", String(document.getElementById("qDeals").checked));
+  fd.append("client_name", document.getElementById("qName").value);
+  fd.append("phone", document.getElementById("qPhone").value);
+  fd.append("consent", String(document.getElementById("qConsent").checked));
+  const r = await fetch("api/qualify", { method: "POST", body: fd });
+  const d = await r.json();
+  const box = document.getElementById("verdictBox");
+  box.style.display = "block";
+  if (!r.ok) { box.textContent = d.detail || "Ошибка"; return; }
+  box.innerHTML = `<div style="font-weight:800;color:var(--forest);margin-bottom:6px;">Статус лида для юриста: ${esc(d.lead_temp)}</div><div>${esc(d.verdict)}</div>`;
+};
+runDossier(true);
+</script>
+</body>
+</html>

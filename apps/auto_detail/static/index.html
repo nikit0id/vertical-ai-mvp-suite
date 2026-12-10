@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АвтоКонтур 360 — Расчет кузовного ремонта и детейлинга</title>
+<style>
+  :root {
+    --bg: #0b0d11; --surface: #151922; --surface-2: #1e2432; --ink: #f8fafc;
+    --muted: #94a3b8; --line: rgba(255,255,255,0.09); --accent: #f97316;
+    --accent-soft: rgba(249,115,22,0.18); --ok: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+  .demo-bar { background: #161a23; border-bottom: 1px solid var(--line); padding: 8px 18px; font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { font-size: 19px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+  .brand b { color: var(--accent); }
+  main { padding: 24px 18px 48px; }
+  h1 { font-size: clamp(24px, 4vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: 14.5px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 18px; align-items: start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .lbl { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pill { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pill.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+  .car-stage { background: radial-gradient(circle at 50% 50%, #1d2331 0%, #0f1219 100%); border: 1px solid var(--line); border-radius: 16px; padding: 14px; text-align: center; }
+  .car-svg { width: 100%; max-width: 460px; height: auto; user-select: none; }
+  .zone { fill: #252c3d; stroke: #475569; stroke-width: 2; cursor: pointer; transition: fill 0.18s, stroke 0.18s; }
+  .zone:hover { fill: #334155; stroke: #fb923c; }
+  .zone.selected { fill: rgba(249,115,22,0.48); stroke: #f97316; stroke-width: 2.5; }
+  .zone-txt { fill: #cbd5e1; font-size: 10px; font-weight: 700; pointer-events: none; text-anchor: middle; }
+  .line-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .total-row { display: flex; justify-content: space-between; font-size: 22px; font-weight: 800; margin: 12px 0 16px; color: #fff; }
+  .total-row span:last-child { color: var(--accent); }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input { width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: #fff; border-radius: 10px; padding: 11px 12px; font-size: 14px; }
+  .btn { width: 100%; border: none; background: var(--accent); color: #111; font-weight: 800; font-size: 15px; padding: 13px 18px; border-radius: 11px; cursor: pointer; }
+  .btn-out { width: auto; background: transparent; border: 1px solid var(--line); color: var(--ink); padding: 7px 12px; font-size: 12.5px; border-radius: 8px; text-decoration: none; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span id="demoText">Интерактивный расчет кузовного ремонта и детейлинга · Заявки с фото в Telegram</span>
+  <span>РФ-сервер · 152-ФЗ</span>
+</div>
+<header>
+  <div class="wrap head-row">
+    <div class="brand" id="brandName">Авто<b>Контур 360</b></div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="cityMeta" style="font-size:13px; color:var(--muted);">Екатеринбург</span>
+      <a class="btn-out" href="../">Все MVP</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Оценка кузовного и детейлинга по схеме авто и фото</h1>
+  <p class="sub">Нажмите на нужные элементы кузова прямо на схеме, выберите услугу и прикрепите фото царапины или вмятины.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="lbl">1. Класс автомобиля</div>
+      <div class="pills" id="classPills">
+        <button class="pill active" data-v="sedan" type="button">Седан / Хэтчбек</button>
+        <button class="pill" data-v="suv" type="button">Кроссовер ×1.2</button>
+        <button class="pill" data-v="xl" type="button">Внедорожник ×1.4</button>
+      </div>
+
+      <div class="lbl">2. Тип работ</div>
+      <div class="pills" id="srvPills">
+        <button class="pill active" data-v="pdr" type="button">Вмятина PDR</button>
+        <button class="pill" data-v="paint" type="button">Покраска</button>
+        <button class="pill" data-v="ppf" type="button">Бронепленка</button>
+        <button class="pill" data-v="polish" type="button">Керамика</button>
+        <button class="pill" data-v="clean" type="button">Химчистка</button>
+      </div>
+
+      <div class="lbl">3. Кликните зоны на кузове</div>
+      <div class="car-stage">
+        <svg class="car-svg" viewBox="0 0 460 220">
+          <!-- Front bumper -->
+          <path class="zone selected" data-z="front_bumper" d="M22,68 Q12,110 22,152 L52,162 L56,58 Z"/>
+          <text class="zone-txt" x="35" y="113">БМП</text>
+          <!-- Hood -->
+          <path class="zone selected" data-z="hood" d="M58,64 L148,58 L156,162 L58,156 Z"/>
+          <text class="zone-txt" x="106" y="113">КАПОТ</text>
+          <!-- Front fenders -->
+          <path class="zone" data-z="fender_fl" d="M56,42 L148,40 L148,56 L58,62 Z"/>
+          <path class="zone" data-z="fender_fr" d="M58,158 L148,164 L148,180 L56,178 Z"/>
+          <!-- Windshield (non-clickable glass) -->
+          <path d="M150,58 L194,64 L194,156 L150,162 Z" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+          <!-- Roof / Interior -->
+          <rect class="zone" data-z="roof" x="196" y="64" width="112" height="92" rx="10"/>
+          <text class="zone-txt" x="252" y="113">КРЫША</text>
+          <!-- Doors -->
+          <rect class="zone" data-z="doors_l" x="150" y="38" width="156" height="22" rx="6"/>
+          <text class="zone-txt" x="228" y="53">ДВЕРИ ЛЕВ.</text>
+          <rect class="zone" data-z="doors_r" x="150" y="160" width="156" height="22" rx="6"/>
+          <text class="zone-txt" x="228" y="175">ДВЕРИ ПРАВ.</text>
+          <!-- Rear glass -->
+          <path d="M310,64 L348,68 L348,152 L310,156 Z" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+          <!-- Rear quarters -->
+          <path class="zone" data-z="quarter_rl" d="M308,40 L398,46 L396,64 L308,60 Z"/>
+          <path class="zone" data-z="quarter_rr" d="M308,160 L396,156 L398,174 L308,180 Z"/>
+          <!-- Trunk / Interior quick button -->
+          <rect class="zone" data-z="interior" x="350" y="68" width="48" height="84" rx="6"/>
+          <text class="zone-txt" x="374" y="113">САЛОН</text>
+          <!-- Rear bumper -->
+          <path class="zone" data-z="rear_bumper" d="M400,54 L434,64 Q444,110 434,156 L400,166 Z"/>
+          <text class="zone-txt" x="420" y="113">ЗАД</text>
+        </svg>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="lbl">Предварительная смета</div>
+      <div id="itemsList"></div>
+      <div class="total-row"><span>Ориентир</span><span id="totalPrice">0 ₽</span></div>
+
+      <form id="autoForm">
+        <div class="field"><label>Марка и модель авто</label><input id="aModel" placeholder="Например: BMW X5 / Toyota Camry"></div>
+        <div class="field"><label>Ваше имя *</label><input id="aName" required placeholder="Дмитрий"></div>
+        <div class="field"><label>Телефон *</label><input id="aPhone" required placeholder="+7 (900) 123-45-67"></div>
+        <div class="field"><label>Фото повреждения (до 3 шт.)</label><input id="aPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp"></div>
+        <div class="field">
+          <label style="display:flex; gap:8px; align-items:flex-start; font-size:12px; cursor:pointer;">
+            <input type="checkbox" id="aConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+            <span>Соглашаюсь на обработку ПД согласно <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+          </label>
+        </div>
+        <button class="btn" type="submit">Отправить на точную оценку мастеру</button>
+        <div id="aStatus" style="margin-top:10px; font-size:13px; font-weight:700;"></div>
+      </form>
+    </aside>
+  </div>
+
+  <footer>
+    <span id="footerBrand">АвтоКонтур 360 · РФ-сервер</span>
+    <a href="privacy" target="_blank">Политика обработки ПД (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+const qs = new URLSearchParams(window.location.search);
+if (qs.get("brand")) {
+  const b = qs.get("brand").slice(0, 45);
+  document.getElementById("brandName").textContent = b;
+  document.getElementById("footerBrand").textContent = b + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${b}» · Кузовной и детейлинг`;
+}
+if (qs.get("city")) document.getElementById("cityMeta").textContent = qs.get("city").slice(0, 35);
+
+let carClass = "sedan";
+let service = "pdr";
+let selected = new Set(["front_bumper", "hood"]);
+
+async function recalc() {
+  const r = await fetch("api/calculate", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ car_class: carClass, service, zones: Array.from(selected) })
+  });
+  const d = await r.json();
+  document.getElementById("itemsList").innerHTML = d.items.length
+    ? d.items.map(i => `<div class="line-item"><span>${esc(i.label)}</span><b>${rub(i.price)}</b></div>`).join("")
+    : `<div style="color:var(--muted);font-size:13px;padding:8px 0;">Кликните зоны на схеме слева</div>`;
+  document.getElementById("totalPrice").textContent = rub(d.total);
+}
+
+document.querySelectorAll("#classPills .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#classPills .pill").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); carClass = b.dataset.v; recalc();
+});
+document.querySelectorAll("#srvPills .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#srvPills .pill").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); service = b.dataset.v; recalc();
+});
+document.querySelectorAll(".zone").forEach(z => z.onclick = () => {
+  const key = z.dataset.z;
+  if (selected.has(key)) { selected.delete(key); z.classList.remove("selected"); }
+  else { selected.add(key); z.classList.add("selected"); }
+  recalc();
+});
+
+document.getElementById("autoForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("car_class", carClass);
+  fd.append("service", service);
+  fd.append("zones_json", JSON.stringify(Array.from(selected)));
+  fd.append("car_model", document.getElementById("aModel").value);
+  fd.append("client_name", document.getElementById("aName").value);
+  fd.append("phone", document.getElementById("aPhone").value);
+  fd.append("consent", String(document.getElementById("aConsent").checked));
+  for (const f of document.getElementById("aPhotos").files) fd.append("photos", f);
+  const r = await fetch("api/orders", { method: "POST", body: fd });
+  const d = await r.json();
+  const st = document.getElementById("aStatus");
+  if (!r.ok) { st.style.color = "#f87171"; st.textContent = d.detail || "Ошибка"; return; }
+  st.style.color = "var(--ok)";
+  st.textContent = `Заявка принята! Ориентир: ${rub(d.total)} (фото: ${d.photos_count}).`;
+};
+recalc();
+</script>
+</body>
+</html>

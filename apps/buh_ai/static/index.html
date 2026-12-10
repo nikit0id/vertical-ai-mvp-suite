@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БухСканер ИИ — Первичка в Excel и разбор требований ФНС</title>
+<style>
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --accent: #4f46e5; --accent-soft: #eef2ff;
+    --ok: #059669; --ok-bg: #ecfdf5; --warn: #d97706; --warn-bg: #fffbeb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .demo-bar { background: #0f172a; color: #f8fafc; font-size: 12.5px; padding: 8px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .demo-bar span { opacity: 0.9; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 18px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+  .logo-badge { background: var(--accent); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+  .sub-meta { font-size: 12.5px; color: var(--muted); }
+  main { padding: 26px 18px 48px; }
+  .hero { margin-bottom: 22px; }
+  .hero h1 { font-size: clamp(24px, 3.6vw, 34px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+  .hero p { color: var(--muted); font-size: 15px; max-width: 720px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab { border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(15,23,42,0.03); }
+  .card-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 12px; }
+  .dropzone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 18px; text-align: center; background: #f8fafc; margin-bottom: 12px; }
+  .btn { border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 13.5px; padding: 10px 16px; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+  .btn:hover { opacity: 0.92; }
+  .btn-dark { background: var(--ink); }
+  .btn-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .pill-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; background: var(--accent-soft); padding: 7px 12px; border-radius: 8px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .kpi-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kpi-lbl { font-size: 11.5px; color: var(--muted); }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 11px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: #f1f5f9; font-size: 11.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font-size: 14px; font-family: inherit; }
+  .msg-box { background: #f1f5f9; border-left: 3px solid var(--accent); padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span id="demoText">Закрытый ИИ-инструмент для аутсорс-бухгалтерии · РФ-сервер, 152-ФЗ, выгрузка в Excel</span>
+  <span id="brandBadge">Пилотный стенд</span>
+</div>
+
+<header>
+  <div class="wrap head-in">
+    <div>
+      <div class="logo"><span id="brandName">БухСканер ИИ</span> <span class="logo-badge">РФ · 152-ФЗ</span></div>
+      <div class="sub-meta" id="brandMeta">Разбор первички и требований ФНС за 20 секунд</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a class="btn btn-outline" href="../" style="font-size:12.5px;">Все MVP</a>
+      <span class="sub-meta" id="phoneMeta"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Первичка из чатов в чистый Excel и разбор требований ФНС</h1>
+    <p>Перестаньте руками перебивать ИНН, суммы и НДС с кривых фото от клиентов. Загрузите пачку файлов или нажмите кнопку тестового пакета — реестр сформируется автоматически.</p>
+  </section>
+
+  <div class="tabs">
+    <button class="tab active" data-t="docs" type="button">1. Приемщик первички -> Excel</button>
+    <button class="tab" data-t="fns" type="button">2. Разбор требования ФНС</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <!-- TAB 1: Docs -->
+      <section class="card" id="pane-docs">
+        <div class="card-title">Загрузка накладных, УПД, актов и чеков (PDF / JPG / TXT)</div>
+        <div class="dropzone">
+          <input id="docFiles" type="file" multiple accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp" style="margin-bottom:10px;">
+          <div style="font-size:12.5px; color:var(--muted);">Можно загрузить свои файлы или проверить на готовом пакете из 5 документов.</div>
+        </div>
+        <div class="toolbar">
+          <label class="pill-check">
+            <input type="checkbox" id="anonDocs" checked>
+            <span>Обезличить телефоны/паспорта перед ИИ (152-ФЗ)</span>
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="runDemoDocs" type="button">Разобрать 5 тестовых документов</button>
+            <button class="btn btn-dark" id="runUploadDocs" type="button">Разобрать мои файлы</button>
+          </div>
+        </div>
+
+        <div id="docsResult" style="display:none;">
+          <div class="kpi-row">
+            <div class="kpi"><div class="kpi-val" id="kCount">0</div><div class="kpi-lbl">Документов</div></div>
+            <div class="kpi"><div class="kpi-val" id="kSum">0 ₽</div><div class="kpi-lbl">Общая сумма</div></div>
+            <div class="kpi"><div class="kpi-val" id="kVat">0 ₽</div><div class="kpi-lbl">НДС к вычету</div></div>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Дата</th><th>Док.</th><th>Контрагент / ИНН</th><th>Сумма</th><th>Статус</th></tr></thead>
+              <tbody id="docsTbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span id="engineTag" style="font-size:12px; color:var(--muted);"></span>
+            <a class="btn" id="xlsxLink" href="#" download>Скачать готовый .XLSX для 1С/Excel</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FNS -->
+      <section class="card" id="pane-fns" style="display:none;">
+        <div class="card-title">Разбор многостраничного требования ФНС за 15 секунд</div>
+        <div class="field">
+          <label for="fnsFile">Приложите PDF требования или вставьте текст ниже</label>
+          <input id="fnsFile" type="file" accept=".pdf,.txt">
+        </div>
+        <div class="field">
+          <textarea id="fnsText" rows="4" placeholder="Вставьте текст требования ФНС (или нажмите «Показать на примере»)..."></textarea>
+        </div>
+        <div class="toolbar">
+          <label class="pill-check"><input type="checkbox" id="anonFns" checked><span>Маскировать ПД (152-ФЗ)</span></label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="runDemoFns" type="button">Разобрать пример требования</button>
+            <button class="btn btn-dark" id="runRealFns" type="button">Разобрать мой текст / PDF</button>
+          </div>
+        </div>
+        <div id="fnsResult" style="display:none; margin-top:14px;">
+          <div style="font-weight:700; font-size:15px;" id="fnsArticle"></div>
+          <div style="color:var(--warn); font-weight:700; font-size:13px; margin:4px 0 10px;" id="fnsDeadline"></div>
+          <div class="card-title" style="margin-top:10px;">Что запросить у клиента</div>
+          <ul id="fnsChecklist" style="padding-left:18px; font-size:13.5px; margin-bottom:10px;"></ul>
+          <div class="card-title">Готовое сообщение клиенту в WhatsApp / TG</div>
+          <div class="msg-box" id="fnsWaMsg"></div>
+          <div class="card-title" style="margin-top:12px;">Черновик пояснения в ФНС</div>
+          <div class="msg-box" id="fnsReply"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right: Lead / Pilot Request -->
+    <aside class="card">
+      <div class="card-title">Подключить в вашу бухгалтерию</div>
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">
+        Развернем закрытого бота под ваши форматы УПД, банковских выписок и Google Таблицы на вашем РФ-сервере.
+      </p>
+      <form id="leadForm">
+        <div class="field"><label>Ваше имя *</label><input id="lName" required placeholder="Мария"></div>
+        <div class="field"><label>Телефон / Telegram *</label><input id="lPhone" required placeholder="+7 (900) 123-45-67"></div>
+        <div class="field"><label>Сколько клиентов на ведении?</label><input id="lVol" placeholder="Например: 35 ИП и 10 ООО"></div>
+        <div class="field">
+          <label style="display:flex; gap:8px; align-items:flex-start; font-weight:400; font-size:12px; cursor:pointer;">
+            <input type="checkbox" id="lConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+            <span>Даю согласие на обработку ПД согласно <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+          </label>
+        </div>
+        <button class="btn" style="width:100%; justify-content:center;" type="submit">Запросить тест на своих файлах</button>
+        <div id="leadStatus" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
+      </form>
+    </aside>
+  </div>
+
+  <footer>
+    <span id="footerBrand">БухСканер ИИ · Размещение баз данных в РФ</span>
+    <a href="privacy" target="_blank">Политика обработки персональных данных (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+
+const qs = new URLSearchParams(window.location.search);
+if (qs.get("brand")) {
+  const b = qs.get("brand").slice(0, 50);
+  document.getElementById("brandName").textContent = b;
+  document.getElementById("footerBrand").textContent = b + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${b}» · Первичка в Excel и разбор ФНС`;
+}
+if (qs.get("city")) document.getElementById("brandMeta").textContent = `${qs.get("city").slice(0, 35)} · Автоматизация первички и ФНС`;
+if (qs.get("phone")) document.getElementById("phoneMeta").textContent = qs.get("phone").slice(0, 25);
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("pane-docs").style.display = btn.dataset.t === "docs" ? "block" : "none";
+    document.getElementById("pane-fns").style.display = btn.dataset.t === "fns" ? "block" : "none";
+  };
+});
+
+async function runDocs(isDemo) {
+  const fd = new FormData();
+  fd.append("use_demo", String(isDemo));
+  fd.append("anonymize", String(document.getElementById("anonDocs").checked));
+  if (!isDemo) {
+    for (const f of document.getElementById("docFiles").files) fd.append("files", f);
+  }
+  const r = await fetch("api/parse-docs", { method: "POST", body: fd });
+  const data = await r.json();
+  document.getElementById("docsResult").style.display = "block";
+  document.getElementById("kCount").textContent = data.rows.length;
+  document.getElementById("kSum").textContent = rub(data.total_sum);
+  document.getElementById("kVat").textContent = rub(data.total_vat);
+  document.getElementById("engineTag").textContent = `Движок: ${data.engine} · Обезличивание: ${data.anonymized ? "ВКЛ" : "ВЫКЛ"}`;
+  document.getElementById("xlsxLink").href = `api/export-xlsx/${encodeURIComponent(data.batch_id)}`;
+
+  const tb = document.getElementById("docsTbody");
+  tb.innerHTML = "";
+  for (const row of data.rows) {
+    const cls = row.status === "warn" ? "b-warn" : "b-ok";
+    const stTxt = row.status === "warn" ? "Проверить" : "ОК";
+    tb.innerHTML += `<tr>
+      <td class="mono">${esc(row.date)}</td>
+      <td><b>${esc(row.doc_type)}</b><div style="font-size:11.5px;color:var(--muted)">№ ${esc(row.doc_num)}</div></td>
+      <td><b>${esc(row.contractor)}</b><div class="mono" style="color:var(--muted)">ИНН ${esc(row.inn)}</div></td>
+      <td class="mono"><b>${rub(row.amount_total)}</b><div style="font-size:11px;color:var(--muted)">НДС ${rub(row.vat)}</div></td>
+      <td><span class="badge ${cls}">${stTxt}</span><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(row.issue_note)}</div></td>
+    </tr>`;
+  }
+}
+
+document.getElementById("runDemoDocs").onclick = () => runDocs(true);
+document.getElementById("runUploadDocs").onclick = () => runDocs(false);
+
+async function runFns(isDemo) {
+  const fd = new FormData();
+  fd.append("use_demo", String(isDemo));
+  fd.append("anonymize", String(document.getElementById("anonFns").checked));
+  fd.append("text", document.getElementById("fnsText").value);
+  const f = document.getElementById("fnsFile").files[0];
+  if (!isDemo && f) fd.append("file", f);
+  const r = await fetch("api/analyze-fns", { method: "POST", body: fd });
+  const d = await r.json();
+  document.getElementById("fnsResult").style.display = "block";
+  document.getElementById("fnsArticle").textContent = d.article || "";
+  document.getElementById("fnsDeadline").textContent = "Срок ответа: " + (d.deadline_days || "5 рабочих дней");
+  document.getElementById("fnsChecklist").innerHTML = (d.client_checklist || []).map(x => `<li>${esc(x)}</li>`).join("");
+  document.getElementById("fnsWaMsg").textContent = d.client_whatsapp_msg || "";
+  document.getElementById("fnsReply").textContent = d.draft_reply || "";
+}
+document.getElementById("runDemoFns").onclick = () => runFns(true);
+document.getElementById("runRealFns").onclick = () => runFns(false);
+
+document.getElementById("leadForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("client_name", document.getElementById("lName").value);
+  fd.append("phone", document.getElementById("lPhone").value);
+  fd.append("volume", document.getElementById("lVol").value);
+  fd.append("consent", String(document.getElementById("lConsent").checked));
+  const r = await fetch("api/leads", { method: "POST", body: fd });
+  const d = await r.json();
+  const st = document.getElementById("leadStatus");
+  if (!r.ok) { st.style.color = "var(--warn)"; st.textContent = d.detail || "Ошибка"; return; }
+  st.style.color = "var(--ok)";
+  st.textContent = "Заявка принята! Прогоним ваши документы в течение дня.";
+};
+// Auto-load demo table on first open so prospect immediately sees live result
+runDocs(true);
+</script>
+</body>
+</html>

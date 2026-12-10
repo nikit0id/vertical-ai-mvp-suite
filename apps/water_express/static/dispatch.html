@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АкваКлик — Табло диспетчера доставки воды</title>
+<style>
+  body { font-family: "Segoe UI", sans-serif; background:#f0f9ff; color:#0c4a6e; margin:0; padding:20px 16px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .btn { background:#0284c7; color:#fff; border:none; padding:9px 15px; border-radius:10px; font-weight:700; text-decoration:none; cursor:pointer; font-size:13px; }
+  .btn-out { background:#fff; color:#0c4a6e; border:1px solid #bae6fd; }
+  .card { background:#fff; border:1px solid #bae6fd; border-radius:16px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:center; }
+  select { padding:7px 10px; border-radius:8px; border:1px solid #bae6fd; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 style="margin:0; font-size:22px;">Табло оператора доставки воды</h1>
+      <div style="font-size:13px; color:#5b7a8c;">Заказы падают мгновенно + выгрузка в Excel / Google Таблицу</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-out" href="./">← К форме заказа</a>
+      <a class="btn" href="api/dispatch/export.csv" download>Скачать реестр CSV (Excel)</a>
+    </div>
+  </div>
+  <div id="list">Загрузка...</div>
+</div>
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+async function load() {
+  const r = await fetch("api/dispatch/orders");
+  const d = await r.json();
+  const box = document.getElementById("list");
+  if (!d.orders.length) { box.innerHTML = '<div class="card">Заказов пока нет — оформите тестовый заказ на главной странице.</div>'; return; }
+  box.innerHTML = d.orders.map(o => `
+    <div class="card">
+      <div>
+        <b>#${o.id} · ${esc(o.client_name)} · ${esc(o.phone)}</b>
+        <div style="font-size:13px; color:#5b7a8c; margin-top:3px;">
+          ${esc(o.payload.address)} · ${esc(o.payload.delivery_slot)} · Вода 19л: <b>${o.payload.calc.bottles_19l} шт.</b> · ${esc(o.payload.payment_type)}
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <b style="font-size:17px;">${Number(o.estimated_total).toLocaleString("ru-RU")} ₽</b>
+        <select onchange="setSt(${o.id}, this.value)">
+          <option value="new" ${o.status==='new'?'selected':''}>Новая</option>
+          <option value="courier" ${o.status==='courier'?'selected':''}>У курьера</option>
+          <option value="delivered" ${o.status==='delivered'?'selected':''}>Доставлена</option>
+          <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Отменена</option>
+        </select>
+      </div>
+    </div>
+  `).join("");
+}
+async function setSt(id, status) {
+  await fetch(`api/dispatch/orders/${id}`, { method:"PATCH", headers:{"Content-Type":"application/json"}, body: JSON.stringify({status}) });
+  load();
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>СметаПро — Калькулятор ремонта и генератор PDF-сметы</title>
+<style>
+  :root {
+    --bg: #f3f3ef; --surface: #ffffff; --ink: #121212; --muted: #575752;
+    --line: #121212; --line-soft: #d6d6ce; --amber: #d97706; --blue: #1d4ed8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", "Inter", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+  .demo-bar { background: var(--ink); color: #f3f3ef; font-size: 12px; padding: 8px 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header { background: var(--surface); border-bottom: 1.5px solid var(--line); padding: 14px 18px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
+  .brand span { color: var(--amber); }
+  main { padding: 24px 18px 48px; }
+  h1 { font-size: clamp(24px, 4vw, 38px); font-weight: 900; letter-spacing: -0.03em; margin-bottom: 8px; }
+  .sub { color: var(--muted); font-size: 15px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 18px; align-items: start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .box { background: var(--surface); border: 1.5px solid var(--line); padding: 20px; }
+  .sec-lbl { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--amber); margin-bottom: 10px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pre-btn { border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); padding: 8px 12px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+  .pre-btn.active { background: var(--ink); color: #fff; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 520px) { .row-3 { grid-template-columns: 1fr 1fr; } }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+  .field input { width: 100%; border: 1.5px solid var(--line-soft); padding: 9px 10px; font-size: 14px; font-weight: 700; }
+  .field input:focus { outline: none; border-color: var(--ink); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 520px) { .checks { grid-template-columns: 1fr; } }
+  .chk { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line-soft); padding: 8px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 14px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  th { background: var(--bg); font-size: 11px; text-transform: uppercase; }
+  .tot-box { border-top: 2px solid var(--line); padding-top: 12px; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+  .tot-num { font-size: 26px; font-weight: 900; color: var(--blue); }
+  .btn { width: 100%; border: none; background: var(--ink); color: #fff; font-weight: 800; font-size: 14.5px; padding: 13px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
+  .btn:hover { background: var(--blue); }
+  .btn-out { border: 1.5px solid var(--line); padding: 6px 12px; text-decoration: none; color: var(--ink); font-size: 12px; font-weight: 700; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line-soft); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span id="demoText">Инструмент прораба и плиточника · Готовая A4 PDF-смета за 60 секунд на замере</span>
+  <span>РФ-сервер · 152-ФЗ</span>
+</div>
+<header>
+  <div class="wrap head-row">
+    <div class="brand" id="brandName">Смета<span>Про</span></div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="cityMeta" style="font-size:13px; color:var(--muted);">Красноярск</span>
+      <a class="btn-out" href="../">Все MVP</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Расчет ремонта и укладки плитки + готовая PDF-смета</h1>
+  <p class="sub">Задайте размеры помещения и виды работ — смета пересчитается автоматически и откроется в формате А4 для печати и отправки клиенту.</p>
+
+  <div class="grid">
+    <section class="box">
+      <div class="sec-lbl">1. Быстрый пресет объекта</div>
+      <div class="presets">
+        <button class="pre-btn active" data-p="bath" type="button">Санузел под ключ (6 м²)</button>
+        <button class="pre-btn" data-p="kitchen" type="button">Кухня-гостиная (18 м²)</button>
+        <button class="pre-btn" data-p="flat" type="button">Квартира целиком (45 м²)</button>
+      </div>
+
+      <div class="sec-lbl">2. Параметры помещения</div>
+      <div class="row-3">
+        <div class="field"><label>Пол (м²)</label><input id="rFloor" type="number" step="0.5" value="6"></div>
+        <div class="field"><label>Потолок (м)</label><input id="rHeight" type="number" step="0.1" value="2.7"></div>
+        <div class="field"><label>Запил 45° (п.м)</label><input id="rCorners" type="number" step="0.5" value="4"></div>
+      </div>
+      <div class="row-3">
+        <div class="field"><label>Сантехточки</label><input id="rPlumb" type="number" value="5"></div>
+        <div class="field"><label>Электроточки</label><input id="rElec" type="number" value="6"></div>
+        <div class="field"><label>Стены (авто)</label><input id="rWalls" disabled value="~24.7 м²"></div>
+      </div>
+
+      <div class="sec-lbl">3. Состав работ</div>
+      <div class="checks" id="worksChecks">
+        <label class="chk"><input type="checkbox" value="demolition" checked> Демонтаж</label>
+        <label class="chk"><input type="checkbox" value="plaster" checked> Штукатурка стен</label>
+        <label class="chk"><input type="checkbox" value="screed" checked> Стяжка пола</label>
+        <label class="chk"><input type="checkbox" value="waterproof" checked> Гидроизоляция</label>
+        <label class="chk"><input type="checkbox" value="tiling_floor" checked> Плитка на пол</label>
+        <label class="chk"><input type="checkbox" value="tiling_walls" checked> Плитка на стены</label>
+        <label class="chk"><input type="checkbox" value="grout_epoxy"> Эпоксидная затирка</label>
+        <label class="chk"><input type="checkbox" value="ceiling" checked> Натяжной потолок</label>
+      </div>
+      <label class="chk" style="background:#fffbeb; border-color:var(--amber);">
+        <input type="checkbox" id="rMat"> Добавить ориентир черновых материалов (+38%)
+      </label>
+    </section>
+
+    <aside class="box">
+      <div class="sec-lbl">Детализация сметы (<span id="rDays">~8 дн.</span>)</div>
+      <table>
+        <thead><tr><th>Работа</th><th>Кол-во</th><th>Сумма</th></tr></thead>
+        <tbody id="smetaBody"></tbody>
+      </table>
+      <div class="tot-box">
+        <div><b>ИТОГО ПО СМЕТЕ</b></div>
+        <div class="tot-num" id="rTotal">0 ₽</div>
+      </div>
+
+      <form id="estForm">
+        <div class="field"><label>Имя клиента *</label><input id="eName" required placeholder="Иван"></div>
+        <div class="field"><label>Телефон *</label><input id="ePhone" required placeholder="+7 (900) 123-45-67"></div>
+        <div class="field">
+          <label style="display:flex; gap:8px; align-items:flex-start; font-size:12px; font-weight:400; text-transform:none; cursor:pointer;">
+            <input type="checkbox" id="eConsent" required style="width:16px; height:16px; margin-top:2px; flex-shrink:0;">
+            <span>Соглашаюсь на обработку ПД согласно <a href="privacy" target="_blank">Политике (152-ФЗ)</a>.</span>
+          </label>
+        </div>
+        <button class="btn" type="submit">Сформировать A4 PDF-смету</button>
+        <div id="eStatus" style="margin-top:10px; font-size:13px; font-weight:700;"></div>
+      </form>
+    </aside>
+  </div>
+
+  <footer>
+    <span id="footerBrand">СметаПро · РФ-сервер</span>
+    <a href="privacy" target="_blank">Политика обработки ПД (152-ФЗ)</a>
+  </footer>
+</main>
+
+<script>
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const rub = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+const qs = new URLSearchParams(window.location.search);
+const curBrand = (qs.get("brand") || "СметаПро").slice(0, 45);
+const curCity = (qs.get("city") || "Красноярск").slice(0, 35);
+if (qs.get("brand")) {
+  document.getElementById("brandName").textContent = curBrand;
+  document.getElementById("footerBrand").textContent = curBrand + " · РФ-сервер";
+  document.getElementById("demoText").textContent = `Персональное демо для «${curBrand}» · PDF-смета за 60 сек`;
+}
+document.getElementById("cityMeta").textContent = curCity;
+
+function gatherPayload() {
+  const works = Array.from(document.querySelectorAll("#worksChecks input:checked")).map(i => i.value);
+  return {
+    floor_m2: Number(document.getElementById("rFloor").value) || 1,
+    ceiling_h: Number(document.getElementById("rHeight").value) || 2.7,
+    tile_corners_m: Number(document.getElementById("rCorners").value) || 0,
+    plumbing_pts: Number(document.getElementById("rPlumb").value) || 0,
+    electric_pts: Number(document.getElementById("rElec").value) || 0,
+    works,
+    with_materials: document.getElementById("rMat").checked
+  };
+}
+
+async function recalc() {
+  const r = await fetch("api/calculate", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(gatherPayload())
+  });
+  const d = await r.json();
+  document.getElementById("rWalls").value = `~${d.walls_m2} м²`;
+  document.getElementById("rDays").textContent = `~${d.est_days} дн.`;
+  document.getElementById("rTotal").textContent = rub(d.total);
+  let html = d.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${l.qty} ${esc(l.unit)}</td><td><b>${rub(l.line_total)}</b></td></tr>`).join("");
+  if (d.materials_total > 0) html += `<tr><td>Черновые материалы (~38%)</td><td>компл.</td><td><b>${rub(d.materials_total)}</b></td></tr>`;
+  document.getElementById("smetaBody").innerHTML = html;
+}
+
+const PRESETS = {
+  bath: { floor: 6, h: 2.7, corners: 4, plumb: 5, elec: 6, works: ["demolition","plaster","screed","waterproof","tiling_floor","tiling_walls","ceiling"] },
+  kitchen: { floor: 18, h: 2.7, corners: 0, plumb: 2, elec: 12, works: ["plaster","screed","tiling_floor","ceiling"] },
+  flat: { floor: 45, h: 2.8, corners: 4, plumb: 7, elec: 28, works: ["demolition","plaster","screed","waterproof","tiling_floor","tiling_walls","ceiling"] }
+};
+document.querySelectorAll(".pre-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pre-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  const p = PRESETS[b.dataset.p];
+  document.getElementById("rFloor").value = p.floor;
+  document.getElementById("rHeight").value = p.h;
+  document.getElementById("rCorners").value = p.corners;
+  document.getElementById("rPlumb").value = p.plumb;
+  document.getElementById("rElec").value = p.elec;
+  document.querySelectorAll("#worksChecks input").forEach(cb => cb.checked = p.works.includes(cb.value));
+  recalc();
+});
+
+document.querySelectorAll("#rFloor,#rHeight,#rCorners,#rPlumb,#rElec,#rMat,#worksChecks input").forEach(el => {
+  el.addEventListener("input", recalc); el.addEventListener("change", recalc);
+});
+
+document.getElementById("estForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("calc_json", JSON.stringify(gatherPayload()));
+  fd.append("client_name", document.getElementById("eName").value);
+  fd.append("phone", document.getElementById("ePhone").value);
+  fd.append("brand", curBrand);
+  fd.append("city", curCity);
+  fd.append("consent", String(document.getElementById("eConsent").checked));
+  const r = await fetch("api/estimates", { method: "POST", body: fd });
+  const d = await r.json();
+  const st = document.getElementById("eStatus");
+  if (!r.ok) { st.style.color = "#b91c1c"; st.textContent = d.detail || "Ошибка"; return; }
+  st.style.color = "#15803d";
+  st.innerHTML = `Смета готова! <a href="${esc(d.smeta_url)}" target="_blank">Открыть А4 PDF-смету →</a>`;
+};
+recalc();
+</script>
+</body>
+</html>
